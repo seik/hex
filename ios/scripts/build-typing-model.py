@@ -26,6 +26,13 @@ more and not an acronym ("ChatGPT", "TikTok", "Nvidia", "wellbeing"), at the cou
 news stands for; its commonest spelling after a sentence's first word goes to <output>.spellings
 when it isn't lowercase.
 
+Spanish also takes the conjugations the books rank too low. They write mostly the third person, so
+the second person and the rarer tenses ("cantarás", "hablaríais", "compráramos") fall below the
+MAX_WORDS cut while their infinitive is common (22% of the regular forms of 27 everyday verbs were
+missing). Every form RLA-ES conjugates, clitics included ("dímelo"), for the VERB_FORMS commonest
+verbs that made the cut joins at its own count when the books use it MIN_VERB_FORM times or more,
+before pairs are counted.
+
 Polish has no Google Books counts. Its words and word pairs come from the National Corpus of
 Polish's n-grams (NKJP, its 300M-word balanced subcorpus), kept only where PoliMorf lists the
 word and the word isn't a plain spelling at least 20 times rarer than its marked twin in NKJP or
@@ -107,6 +114,14 @@ CONTRACTIONS = {"en": {
     "we'd": "we would", "they'd": "they would", "he'd": "he would", "she'd": "she would",
 }}
 EXTRA_WORDS = {"en": "en-extra-words.tsv"}
+# Spanish's conjugations (above): how many of the vocabulary's commonest verbs add every form RLA-ES
+# conjugates, and the fewest uses (1980-2019) that let a form in.
+VERB_FORMS = {"es": 1_000}
+MIN_VERB_FORM = 100
+# RLA-ES's suffix flags that make words other than a verb's own forms: nouns, adjectives and adverbs
+# ("-ción", "-dor", "-mente"), plurals, genders and superlatives. Its other flags conjugate (R, E, I,
+# X), make participles (D) or join clitics ("dímelo").
+RLA_ES_OTHER_WORDS = set("ABCFGHJKLMNOPQSTU") | {"🧠", "🥇", "🏅"}
 TIER_COST = {"1": 10.0, "2": 12.0, "3": 13.5}  # nats: about the 2,000th word, then rarer
 # Polish's inputs: file in <workdir>, where it comes from, its licence, its SHA-256 (fetched
 # 2026-11-22).
@@ -377,6 +392,37 @@ def extra_words(lang, total):
     return words
 
 
+def verb_forms(lang, work, vocab, counts):
+    """The forms RLA-ES conjugates for the VERB_FORMS[lang] commonest verbs of `vocab` that the
+    vocabulary lacks and the books use MIN_VERB_FORM times or more, each with its count."""
+    if lang not in VERB_FORMS:
+        return {}
+    forms = {}
+    for locale in RLA_ES_LOCALES:
+        for ext in ("dic", "aff"):
+            fetch(f"{RLA_ES}{locale}.{ext}", os.path.join(work, f"{locale}.{ext}"))
+        suffixes = {}
+        for line in open(os.path.join(work, f"{locale}.aff"), encoding="utf-8"):
+            p = line.split()
+            if len(p) >= 5 and p[0] == "SFX":
+                strip, add = ("" if p[2] == "0" else p[2]), p[3].split("/")[0]
+                suffixes.setdefault(p[1], []).append(
+                    (strip, "" if add == "0" else add, re.compile(f"(?:{p[4]})$")))
+        for line in open(os.path.join(work, f"{locale}.dic"), encoding="utf-8").read().splitlines()[1:]:
+            word, _, flags = line.partition("/")
+            flags = set(flags.split()[0]) if flags.strip() else set()
+            if word not in vocab or not flags & set("REIX") or not re.search("[aeií]r$", word):
+                continue
+            conjugated = forms.setdefault(word, set())
+            for flag in flags - RLA_ES_OTHER_WORDS:
+                for strip, add, condition in suffixes.get(flag, ()):
+                    if word.endswith(strip) and condition.search(word):
+                        conjugated.add(word[:len(word) - len(strip)] + add)
+    verbs = sorted(forms, key=lambda v: (-vocab[v], v))[: VERB_FORMS[lang]]
+    return {f: counts[f.encode("utf-8")] for v in verbs for f in forms[v]
+            if f not in vocab and counts.get(f.encode("utf-8"), 0) >= MIN_VERB_FORM}
+
+
 def main(lang, work, out_path):
     for d in ("raw", "uni", "bi"):
         os.makedirs(os.path.join(work, d), exist_ok=True)
@@ -407,6 +453,10 @@ def main(lang, work, out_path):
         vocab[w] = int(c)
     for w, c in extra_words(lang, total).items():
         vocab[w] = max(vocab.get(w, 0), counts.get(w.encode("utf-8"), 0), c)
+    verbs = verb_forms(lang, work, vocab, counts)
+    vocab.update(verbs)
+    if verbs:
+        print(f"{len(verbs)} verb forms added")
     for w in CONTRACTIONS.get(lang, {}):
         vocab.setdefault(w, max(1, counts.get(w.encode("utf-8"), 0)))
     # Pairs are counted over the vocabulary with these words (a cached bi/ from a run

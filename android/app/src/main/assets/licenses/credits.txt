@@ -45,8 +45,9 @@ Creative Commons Attribution 4.0 International: https://creativecommons.org/lice
 Full licence: cc-by-4.0.txt. Changes: counted each word, the sites using it and its spellings, and
 kept the words the books and SCOWL lack that at least 100 sites use.
 Spanish spellings: RLA-ES Hunspell dictionaries (es_ES and es_MX), coordinated by Santiago Bosio,
-used under Mozilla Public License 1.1. The frequency model filters by these spellings;
-the original dictionaries are unmodified. See mpl-1.1.txt, rla-LICENSE.md and rla-README_hunspell_es.txt.
+used under Mozilla Public License 1.1. The frequency model filters by these spellings and takes the
+forms their affix rules conjugate for its commonest verbs; the original dictionaries are unmodified.
+See mpl-1.1.txt, rla-LICENSE.md and rla-README_hunspell_es.txt.
 Source files: https://github.com/LibreOffice/dictionaries/tree/762abe74008b94b2ff06db6f4024b59a8254c467/es
 
 Norwegian Bokmål keyboard language model: N-grammer fra Nasjonalbiblioteket 2026,

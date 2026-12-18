@@ -317,7 +317,10 @@ Acknowledgements below); English's contractions count as often as the words they
 for ("do not"), and it adds Hex's own chat and tech words (`scripts/en-extra-words.tsv`)
 and SCOWL's names, days and places ("Monday", "Mary", "London"), which take their capital from
 the dictionary when typed in lowercase or corrected to, and words newer than the books from the
-2023-2025 news ("ChatGPT", "TikTok"); byte-identical to Android's `en.hextm`. Beside it,
+2023-2025 news ("ChatGPT", "TikTok"); byte-identical to Android's `en.hextm`. Spanish's adds every
+form RLA-ES conjugates for its 1,000 commonest verbs that the books use 100 times or more
+("cantarás", "hablaríais", "dímelo"), which the books rank below its cut; byte-identical to
+Android's `es.hextm`. Beside `en.hextm`,
 `en.spellings` (Android's too) spells the words with a capital inside or the dictionary may lack
 ("iPhone", "GitHub", "OpenAI"), which they take typed in lowercase, corrected to, swiped or in the
 strip (`AutocorrectEngine+Spellings`); `de.hextm` is the German model Android builds and ships
